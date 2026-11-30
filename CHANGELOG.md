@@ -4,6 +4,27 @@ All notable changes to ChimeraMapR are recorded here. Version numbers follow
 `APP_VERSION` in `chimera_functions.R`, which is the single source of truth
 read by `app.R` and `chimera_cli.R`.
 
+## [Unreleased]
+
+### R03p: terminal CO over an earlier terminal CO whose junction is gap-masked
+
+R03 (`TCO_CAPTURED_TCO`) needs a junction peak on both sides of the inner
+tract. When the inner tract's proximal HET->LOH junction falls in a wide SNP
+gap (chrXII-R next to the rDNA), no peak can form there: R03 failed, R02 called
+the distal tract a plain `CO_TERM`, and the inner tract was dropped as
+UNCATEGORIZED_LOH.
+
+New rule **R03p `tco_captured_tco_gapped`** (after R03, before R02) calls
+`TCO_CAPTURED_TCO_PROBABLE` (review; plot symbol "2 X TCO*") when: the H->F gap
+is >= `provisional_tco_min_gap_bp` with no peak, F is at LOH depth
+(>= `depth_drop`), the opposite-state F̄ reaches the telomere, and the F|F̄
+junction has a resolved switch peak with >= `min_span` reads. Both arm
+orientations are handled.
+
+CPT_S09 chrXII (masked_v2 SNPs, min-run 1): `CO_TERM` 859,109-1,060,174 ->
+`TCO_CAPTURED_TCO_PROBABLE` 484,455-1,060,174 (inner ALT tract
+484,455-857,501 behind a 32.7 kb gap; distal peak 859,109, 53 reads).
+
 ## [0.9.6] - 2026-11-17
 
 ### R11: crossover tracts at min-run 1 take their call from the tract reads
