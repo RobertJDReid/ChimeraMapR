@@ -411,6 +411,7 @@ Event symbols are drawn in bold just below the LOH band, centred on the bp midpo
 | TCO* | `CO_TERM_PROBABLE` | Provisional terminal crossover; its only junction is gap-masked (no peak) |
 | N X TCO* | `CO_TERM_GAPPED` | N terminal crossovers fused across a SNP gap; the * marks the junction(s) inferred from the gap (falls back to plain "TCO*" if no count is available) |
 | 2 X TCO | `TCO_CAPTURED_TCO` | A terminal crossover laid over an earlier terminal crossover |
+| 2 X TCO* | `TCO_CAPTURED_TCO_PROBABLE` | Provisional terminal crossover over an earlier terminal crossover; the inner tract's proximal junction is gap-masked (no peak), so only the distal junction is peak-backed (review) |
 | Δ | `TERMINAL_DELETION` | Terminal deletion |
 | Δ | `DELETION` | Interstitial hemizygous deletion (HET-bounded, about half depth) |
 | * | `AMBIGUOUS(low_coverage)` | Too few spanning reads to make a call (fewer than `min_span` = 3); shown as a marker for manual review |

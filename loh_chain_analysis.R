@@ -2390,6 +2390,115 @@ rule_tco_captured_tco <- list(
   }
 )
 
+# Rule 3p: provisional TCO-captured-TCO — the proximal junction of the inner
+#          tract fell in a wide SNP gap, so only the distal junction has a peak.
+#
+# Pattern (forward):  H {G:wide} [F] ●F̄{tel}     (reverse): {tel}F̄● [F] {G:wide} H
+#
+# R03 needs a junction peak on BOTH sides of the inner tract F. When the
+# earlier terminal CO's junction (H->F) landed inside a wide SNP desert (the
+# rDNA gap on chrXII-R is the usual case), no read can carry both alleles
+# across it and no peak can form. R03 then fails, R02 claims F̄ as a plain
+# CO_TERM through the distal peak, and F -- hundreds of kb of LOH -- is dropped
+# as UNCATEGORIZED_LOH (CPT_S09 chrXII: H ..451,730 | 32.7 kb gap | ALT
+# 484,455-857,501 | REF 859,109-tel, peak at 859,109). The wide gap is the same
+# positive evidence R02d accepts for a peakless terminal tract, so the pair is
+# called TCO_CAPTURED_TCO_PROBABLE (counts as 2 TCOs, review confidence).
+#
+# Requires: F̄ is opposite-state to F and reaches the telomere (directly or via
+# a same-state continuation); a resolved switch-type peak with >= min_span
+# reads on the F|F̄ junction; NO peak on the H|F junction; H separated from F
+# only by G tokens spanning >= provisional_tco_min_gap_bp; F at LOH depth
+# (>= depth_drop), not a deletion. Ordered after R03 (which wins whenever the
+# proximal peak exists) and before R02 (which would otherwise take F̄'s peak).
+.r03p_known_switch <- c("binary", "gene_conversion", "crossover", "internal_crossover")
+
+# Same-state F tokens from tokens[[start_i + dir]] outward, skipping G and tiny
+# H islands (as .find_telomeric_continuation, in either direction). Returns
+# the collected {tok, idx} list if its last token is telomeric, else NULL.
+.telomeric_run_dir <- function(tokens, start_i, dir, state, chain, params) {
+  j <- start_i + dir
+  collected <- list()
+  while (j >= 1L && j <= length(tokens)) {
+    tk <- tokens[[j]]
+    if (tk$type == "G") { j <- j + dir; next }
+    if (tk$type == "H" && !is.na(tk$n_snps) &&
+        tk$n_snps <= params$min_snps_for_peak) { j <- j + dir; next }
+    if (tk$type == "F" && identical(tk$state, state)) {
+      collected[[length(collected) + 1L]] <- list(tok = tk, idx = j)
+      j <- j + dir; next
+    }
+    break
+  }
+  if (length(collected) == 0) return(NULL)
+  if (!.is_telomeric(collected[[length(collected)]]$tok, chain, params)) return(NULL)
+  collected
+}
+
+rule_tco_captured_tco_gapped <- list(
+  id = "R03p_tco_captured_tco_gapped",
+  match_fn = function(tokens, i, chain, params) {
+    ftk <- tokens[[i]]
+    if (ftk$type != "F" || is.na(ftk$state)) return(NULL)
+    if (.is_telomeric(ftk, chain, params)) return(NULL)        # F itself is terminal: R02/R02d
+    dr <- .terminal_depth_ratio(ftk)
+    if (is.null(dr) || is.na(dr) || dr < params$depth_drop) return(NULL)
+
+    for (dir in c(1L, -1L)) {                                   # 1 = F̄ toward the right telomere
+      fb_i <- if (dir == 1L) .nearest_fixed_right(tokens, i) else .nearest_fixed_left(tokens, i)
+      h_i  <- if (dir == 1L) .nearest_nonfixed_left(tokens, i) else .nearest_nonfixed_right(tokens, i)
+      if (is.null(fb_i) || is.null(h_i)) next
+      fbar <- tokens[[fb_i]]; htk <- tokens[[h_i]]
+      if (!identical(htk$type, "H")) next
+      if (!identical(fbar$state, .opp_state(ftk$state))) next
+
+      run <- .telomeric_run_dir(tokens, i, dir, fbar$state, chain, params)
+      if (is.null(run)) next
+
+      # Proximal (H|F) junction: wide gap, no peak.
+      gap_bp <- if (dir == 1L) ftk$start - htk$end - 1L else htk$start - ftk$end - 1L
+      if (is.na(gap_bp) || gap_bp < params$provisional_tco_min_gap_bp) next
+      pk_prox <- if (dir == 1L) .left_junction_peak(ftk, htk, params)
+                 else           .right_junction_peak(ftk, htk, params)
+      if (!is.null(pk_prox)) next                               # R03 territory
+
+      # Distal (F|F̄) junction: a resolved switch peak with enough reads.
+      pk_dist <- if (dir == 1L) .right_junction_peak(ftk, fbar, params)
+                 else           .left_junction_peak(ftk, fbar, params)
+      if (is.null(pk_dist)) next
+      et <- pk_dist$best_edge_type %||% pk_dist$edge_type
+      if (is.null(et) || is.na(et) || !(et %in% .r03p_known_switch)) next
+      if (is.na(.ns(pk_dist)) || .ns(pk_dist) < params$min_span) next
+
+      fbar_toks <- lapply(run, `[[`, "tok")
+      tel_idx   <- run[[length(run)]]$idx
+      span <- if (dir == 1L) c(i, tel_idx) else c(tel_idx, i)
+      return(list(span = span, f_tok = ftk, fbar_toks = fbar_toks, h_tok = htk,
+                  pk = pk_dist, gap_bp = gap_bp, depth_ratio = dr))
+    }
+    NULL
+  },
+  fire_fn = function(m, chain, params) {
+    all_loh <- c(list(m$f_tok), m$fbar_toks)
+    ev <- .make_event("TCO_CAPTURED_TCO_PROBABLE", chain$chrom, all_loh,
+                      evidence_peaks = list(m$pk),
+                      n_support    = as.integer(.ns(m$pk)),
+                      support_kind = .peak_kind(m$pk),
+                      notes = sprintf(
+                        paste0("terminal CO over earlier terminal CO; ",
+                               "proximal HET->LOH junction masked by a %.1f kb SNP-gap ",
+                               "(no peak); inner %s tract %d-%d, depth_ratio=%.2f; ",
+                               "distal junction peak at %s (provisional, review)"),
+                        m$gap_bp / 1000, m$f_tok$state,
+                        as.integer(m$f_tok$start), as.integer(m$f_tok$end),
+                        m$depth_ratio,
+                        format(m$pk$fused_pos_bp %||% m$pk$snp_pos,
+                               scientific = FALSE)))
+    list(event = ev, rewrite = NULL,
+         claims = list(peak = list(m$pk), loh = all_loh))
+  }
+)
+
 # Rule 4 / 5: H ●[F]● H — interstitial HET-bounded conversion tract
 rule_het_bounded <- list(
   id = "R04_het_bounded",
@@ -4438,6 +4547,7 @@ MOTIF_RULES <- list(
   rule_terminal_deletion,        # R01
   rule_interstitial_deletion,    # Rd — HET-bounded fixed tract at ~half depth (hemizygous deletion)
   rule_tco_captured_tco,         # R03 — terminal CO over an earlier terminal CO
+  rule_tco_captured_tco_gapped,  # R03p — same, inner tract's proximal junction gap-masked (no peak)
   rule_terminal_loh,             # R02
   rule_terminal_loh_gapped,      # R02g — terminal LOH whose internal switch falls in a SNP gap
   rule_tel_adjacent_het_loh,     # R02c — CO_TERM_PROBABLE: TEL [H] [F●], HET interposed by misalignment

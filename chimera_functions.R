@@ -1608,6 +1608,7 @@ EVENT_SYMBOL_MAP <- c(
   CO_TERM_PROBABLE         = "TCO*",   # provisional terminal CO; sole junction gap-masked (no peak)
   CO_TERM_GAPPED           = "TCO*",   # fused terminal COs across a SNP-gap; enumerated ("N X TCO*") at plot time
   TCO_CAPTURED_TCO         = "2 X TCO",
+  TCO_CAPTURED_TCO_PROBABLE = "2 X TCO*", # inner TCO's proximal junction gap-masked (no peak)
   TERMINAL_DELETION        = "Δ",  # GREEK CAPITAL LETTER DELTA
   DELETION                 = "Δ",  # interstitial hemizygous deletion (HET-bounded, ~half depth)
   `AMBIGUOUS(low_coverage)` = "*"  # low spanning reads; shown as review marker
