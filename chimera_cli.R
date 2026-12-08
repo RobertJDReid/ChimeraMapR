@@ -148,7 +148,7 @@ option_list <- list(
               metavar = "INT",
               help    = "Minimum consecutive same-allele calls to count as a run [default: %default]"),
 
-  make_option("--min-run-snps",
+  make_option("--min-loh",
               type    = "integer",
               default = 2L,
               metavar = "INT",
@@ -711,7 +711,7 @@ if (run_chain) {
   # ── Step 0: LOH map ───────────────────────────────────────────────────────────
   cat("[chain] Step 0: Computing LOH map ...\n")
   loh_result <- compute_loh_map(results$full_read_loh,
-                                min_run_snps = as.integer(opts[["min-run-snps"]]))
+                                min_loh = as.integer(opts[["min-loh"]]))
   loh_segs   <- loh_result$loh_segments
 
   if (full_chain) {

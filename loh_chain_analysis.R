@@ -3445,9 +3445,9 @@ annotate_block_read_support <- function(chain, full_read_loh, params) {
     # it the same way, but its merged token has no read counts, and the block
     # counts above are the wrong ones for it: on an alternating run every
     # flanking homolog differs from SOME tract, so the unconverted homolog
-    # scores as a return. RAD5_05_new_seq chrXVI at min_run_snps 1, REF
+    # scores as a return. RAD5_05_new_seq chrXVI at min_loh 1, REF
     # 499,673 | ALT 499,915 | REF 499,988-509,682: 24/24 block returns, against
-    # 12/24 when the same span is one REF tract at min_run_snps 2. Measured
+    # 12/24 when the same span is one REF tract at min_loh 2. Measured
     # here as that one tract (same zones as annotate_tract_read_support) and
     # carried as block_as_tract for R06's merged token to inherit.
     states  <- vapply(tracts, `[[`, character(1), "state")

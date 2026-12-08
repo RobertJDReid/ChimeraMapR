@@ -4,6 +4,18 @@ All notable changes to ChimeraMapR are recorded here. Version numbers follow
 `APP_VERSION` in `chimera_functions.R`, which is the single source of truth
 read by `app.R` and `chimera_cli.R`.
 
+## [0.9.8] - 2026-12-08
+
+### `--min-run-snps` renamed to `--min-loh`
+
+- CLI flag `--min-run-snps` is now `--min-loh` (same meaning, default 2). The
+  old name is not kept as an alias: passing it is an optparse error.
+- `compute_loh_map()`'s argument `min_run_snps` is now `min_loh`; the Shiny
+  input id follows. `--min-run` and the internal chain param
+  `fallback_min_run_snps` are unchanged.
+- No change to results: SYNv3 events tables at `--min-loh 1` and `2` are
+  byte-identical to 0.9.7 at `--min-run-snps 1` and `2`.
+
 ## [0.9.7] - 2026-11-30
 
 ### R03p: terminal CO over an earlier terminal CO whose junction is gap-masked
