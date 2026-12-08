@@ -554,7 +554,7 @@ ui <- fluidPage(
                      "At 1, a peak left undefined (e.g. an edge hidden by one flipped SNP) is re-tried",
                      "at 2 and kept only as a binary edge, labelled '(typed at min-run 2)'.")),
 
-      numericInput("min_run_snps",
+      numericInput("min_loh",
                    "Minimum LOH Segment SNPs:",
                    value = 2,
                    min = 1,
@@ -1119,7 +1119,7 @@ server <- function(input, output, session) {
       incProgress(0.87, detail = "Computing LOH map (HMM)")
       loh_out              <- compute_loh_map(
         res$full_read_loh,
-        min_run_snps = as.integer(input$min_run_snps),
+        min_loh      = as.integer(input$min_loh),
         warn_fn = function(msg) showNotification(msg, type = "warning", duration = 10)
       )
       results$loh_map      <- loh_out$snp_table    # per-SNP; used by gap_has_loh()
@@ -2363,7 +2363,7 @@ server <- function(input, output, session) {
                                       " SNPs, coherence ",
                                       input$del_block_read_coherence, "\n",
       "  Min Run Length: ",           input$min_run,         "\n",
-      "  Min LOH Segment SNPs: ",     input$min_run_snps,    "\n",
+      "  Min LOH Segment SNPs: ",     input$min_loh,    "\n",
       "  Min Peak Height: ",          input$min_peak_height, "\n",
       "  Min Peak Frac of Spanning Depth: ", input$min_peak_frac, "\n",
       "  Median SNP Depth: ",         round(results$run_params$median_depth %||% NA_real_, 1), "\n",

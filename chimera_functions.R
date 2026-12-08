@@ -20,7 +20,7 @@ suppressPackageStartupMessages({
   if (requireNamespace("igraph", quietly = TRUE)) library(igraph)
 })
 
-APP_VERSION <- "0.9.7"
+APP_VERSION <- "0.9.8"
 
 # -----------------------------------------------------------------------------
 #  Compile the beta-binomial EM + Viterbi HMM (src/loh_hmm.cpp), used by
@@ -1098,7 +1098,7 @@ run_chimera_analysis <- function(
 #                   allele-balance estimates reflect the full pileup depth)
 #    min_depth     : hard minimum reads per position; positions below this are
 #                   excluded before fitting (default 5)
-#    min_run_snps  : minimum consecutive same-state SNPs for a run to survive
+#    min_loh       : minimum consecutive same-state SNPs for a run to survive
 #                   as its own LOH segment. Shorter runs sandwiched between
 #                   two runs of an identical flanking state are absorbed into
 #                   that state as flicker (see step 5). Not used by the HMM
@@ -1126,7 +1126,7 @@ run_chimera_analysis <- function(
 # -----------------------------------------------------------------------------
 compute_loh_map <- function(full_read_loh,
                             min_depth    = 5L,
-                            min_run_snps = 2L,
+                            min_loh      = 2L,
                             trans_stay   = 0.999,
                             warn_fn      = function(msg) message("WARNING: ", msg)) {
 
@@ -1243,7 +1243,7 @@ compute_loh_map <- function(full_read_loh,
   snp_table <- summary_dt[, .(chrom, pos, n_ref, n_total, balance, AC, loh_state)]
 
   # ── 5. Collapse into contiguous LOH segments ──────────────────────────────
-  # A run shorter than `min_run_snps`, sandwiched between two runs of the
+  # A run shorter than `min_loh`, sandwiched between two runs of the
   # identical flanking state (on both sides), is treated as flicker rather than
   # a real transition: at the default of 2 a true recombination/gene-conversion
   # tract is expected to be supported by >= 2 consecutive SNPs. Such runs are
@@ -1252,7 +1252,7 @@ compute_loh_map <- function(full_read_loh,
   # classify_peak_haplotype() / classify_fused_peak_haplotype().
   #
   # This is the gate that decides whether an H-F-H structure exists at all, and
-  # it is the LOH channel's floor alone -- see the min_run_snps notes in the
+  # it is the LOH channel's floor alone -- see the min_loh notes in the
   # header. Setting it to 1 disables absorption entirely: a lone HOM SNP then
   # stands as its own fixed segment, which is what makes single-SNP gene
   # conversions reachable by the chain rules instead of only by a peak.
@@ -1262,7 +1262,7 @@ compute_loh_map <- function(full_read_loh,
   # flicker position itself).
   seg_dt <- copy(summary_dt)
   setorder(seg_dt, chrom, pos)
-  min_seg_snps <- max(1L, as.integer(min_run_snps))
+  min_seg_snps <- max(1L, as.integer(min_loh))
   repeat {
     seg_dt[, run_id := rleid(AC), by = chrom]
     run_ac <- seg_dt[, .(n = .N, ac = AC[1]), by = .(chrom, run_id)]

@@ -1,6 +1,6 @@
 ![ChimeraMapR](images/logo.png)
 
-_version 0.9.7_
+_version 0.9.8_ — `--min-run-snps` is renamed `--min-loh` (results unchanged); see [CHANGELOG](CHANGELOG.md)
 
 An interactive **R Shiny app** for identifying **haplotype switches** in long-read DNA sequencing data, by tracking allele changes across known SNP positions, summarizing where chimeric reads cluster along each chromosome using Whittaker smoothing and peak detection, and classifying the underlying recombination events (crossovers, terminal crossovers, gene conversions) from the resulting LOH structure.
 
@@ -143,7 +143,7 @@ Layer extra outputs on top of the flags above.
 | `--del-block-min-bp BP` | `500` | Minimum bp span for such a hemizygous-deletion block |
 | `--del-block-read-coherence FLOAT` | `0.50` | Minimum fraction of a block's deletion calls that must come from reads deleted across the block, rather than scattered single-position misalignments |
 | `--min-run INT` | `2` | Minimum consecutive same-allele calls to count as a run. At `1`, peaks left `undefined` are re-tried at `2` (see the peak classification note above) |
-| `--min-run-snps INT` | `2` | Minimum consecutive same-state SNPs for an LOH run to survive as its own segment; shorter runs between identical flanks are absorbed as flicker. Independent of `--min-run`: `1` lets a single HOM SNP stand as a fixed tract, `2` requires a 2-SNP tract |
+| `--min-loh INT` | `2` | Minimum consecutive same-state SNPs for an LOH run to survive as its own segment; shorter runs between identical flanks are absorbed as flicker. Independent of `--min-run`: `1` lets a single HOM SNP stand as a fixed tract, `2` requires a 2-SNP tract. Renamed from `--min-run-snps` in 0.9.8 |
 | `--min-peak-height INT` | `5` | Minimum transition count at a SNP to qualify as a peak. Must be at least 1 |
 | `--min-peak-frac FLOAT` | `0.25` | Relative cutoff: a SNP qualifies as a peak when its transition count reaches `max(--min-peak-height, ceiling(FLOAT × spanning depth))`, where spanning depth is the number of reads at that SNP with `--min-run` SNPs on each side (see the note below). Must be between 0 and 1, with a warning above 0.5. `0` disables it |
 | `-l, --lambda FLOAT` | `1` | Whittaker smoothing penalty λ (lower = tighter fit) |
