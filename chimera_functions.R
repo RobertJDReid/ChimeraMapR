@@ -20,7 +20,7 @@ suppressPackageStartupMessages({
   if (requireNamespace("igraph", quietly = TRUE)) library(igraph)
 })
 
-APP_VERSION <- "0.9.8"
+APP_VERSION <- "0.9.9"
 
 # -----------------------------------------------------------------------------
 #  Compile the beta-binomial EM + Viterbi HMM (src/loh_hmm.cpp), used by
@@ -1320,7 +1320,9 @@ compute_loh_map <- function(full_read_loh,
 #  a balance-aware mixture here.  Architecture mirrors compute_loh_map() —
 #  EM mixture fit genome-wide, then per-chromosome Viterbi segmentation —
 #  but with a 2-state Gaussian mixture on log(depth) in place of the
-#  3-state beta-binomial mixture on allele counts.
+#  3-state beta-binomial mixture on allele counts. LOW runs whose mean
+#  lies above the NORMAL component are relabelled HIGH_DEPTH afterwards,
+#  so depth_state is one of LOW_DEPTH / NORMAL_DEPTH / HIGH_DEPTH.
 #
 #  Arguments
 #    full_read_loh : data.table from run_chimera_analysis()$full_read_loh
@@ -1472,6 +1474,8 @@ compute_coverage_map <- function(full_read_loh,
   cov_dt[, depth_state := hmm_states]
 
   # Baseline = median depth among NORMAL_DEPTH-called positions, genome-wide.
+  # Computed BEFORE the HIGH_DEPTH relabel below, which only renames LOW runs
+  # and so cannot change it.
   baseline <- cov_dt[depth_state == "NORMAL_DEPTH", median(n_total)]
   if (length(baseline) == 0 || is.na(baseline)) baseline <- median(cov_dt$n_total)
   cov_dt[, depth_ratio := round(n_total / baseline, 3)]
@@ -1479,6 +1483,23 @@ compute_coverage_map <- function(full_read_loh,
   # ── 4. Collapse into contiguous coverage segments ───────────────────────────
   setorder(cov_dt, chrom, pos)
   cov_dt[, COV_factor := rleid(depth_state), by = chrom]
+
+  # HIGH_DEPTH relabel. The 2-state mixture has no high state: its LOW
+  # component is the broader of the two, so it out-scores NORMAL in BOTH
+  # tails, and Viterbi hands high-depth runs (subtelomeric pileups,
+  # duplications) to LOW_DEPTH (YPD_S09 chrXVI 14,322-23,440: ratio 1.46,
+  # labelled LOW). Rename any LOW run whose mean log-depth sits above the
+  # NORMAL component's mean. Only the label changes: run boundaries,
+  # depth_mean, depth_ratio and the baseline are untouched, so event calls
+  # (which read the numeric ratios and boundaries) cannot change. A full
+  # 3-state EM was rejected: on unimodal real data it splits the normal mode
+  # (S09: 90/98/113x) and would move the segment boundaries the deletion
+  # rules use as local flank baselines (.abutting_flank_depth).
+  high_runs <- cov_dt[depth_state == "LOW_DEPTH",
+                      .(lmean = mean(log(n_total))), by = .(chrom, COV_factor)
+                     ][lmean > fit$mu[2]]
+  if (nrow(high_runs) > 0)
+    cov_dt[high_runs, on = .(chrom, COV_factor), depth_state := "HIGH_DEPTH"]
 
   coverage_segments <- cov_dt[, .(
     start       = min(pos),
