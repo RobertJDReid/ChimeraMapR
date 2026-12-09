@@ -4,6 +4,32 @@ All notable changes to ChimeraMapR are recorded here. Version numbers follow
 `APP_VERSION` in `chimera_functions.R`, which is the single source of truth
 read by `app.R` and `chimera_cli.R`.
 
+## [0.9.9] - 2026-12-09
+
+### Coverage map: high-depth runs labelled `HIGH_DEPTH`, not `LOW_DEPTH`
+
+`compute_coverage_map()` fits a 2-state mixture on log(depth). The LOW
+component is the broader of the two, so it out-scored NORMAL in both tails,
+and high-depth runs (subtelomeric pileups, duplications) were labelled
+`LOW_DEPTH`. YPD_S09_sm0 chrXVI 14,322-23,440 (153x, ratio 1.458) was
+`LOW_DEPTH`.
+
+After Viterbi, any LOW run whose mean log-depth is above the NORMAL
+component's mean is relabelled `HIGH_DEPTH`. `depth_state` in
+`coverage_table` / `coverage_segments` is now one of `LOW_DEPTH`,
+`NORMAL_DEPTH`, `HIGH_DEPTH`.
+
+- Only labels change. Segment boundaries, `depth_mean`, `depth_ratio` and
+  `baseline_depth` are identical to 0.9.8, so event calls cannot change: the
+  chain rules read the numeric ratios and boundaries, never `depth_state`.
+  YPD_S09_sm0: baseline 105 both versions; 4 of 167 LOW segments become HIGH
+  (ratios 1.43-1.62); remaining LOW segments are 0.62-0.90.
+- A full 3-state EM was not used. On S09 it split the single normal mode into
+  90/98/113x and would move the segment boundaries that the deletion rules
+  use as local flank baselines (`.abutting_flank_depth()`).
+- LOW/HIGH still mean "outside the NORMAL component", not a copy-number call:
+  many LOW segments are 0.8-0.9x drift.
+
 ## [0.9.8] - 2026-12-08
 
 ### `--min-run-snps` renamed to `--min-loh`
